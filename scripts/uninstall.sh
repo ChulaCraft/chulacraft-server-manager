@@ -16,7 +16,9 @@ systemctl stop mcsv_manager.socket
 rm  /usr/lib/systemd/system/mcsv_manager.socket \
     /usr/lib/systemd/system/mcsv_manager.service \
     /usr/lib/systemd/system/minecraft@.socket \
-    /usr/lib/tmpfiles.d/minecraft.conf
+    /usr/lib/tmpfiles.d/minecraft.conf \
+    /usr/share/bash-completion/completions/mcsvctl \
+    /usr/share/bash-completion/completions/mcsv-console
 
 systemctl daemon-reload
 

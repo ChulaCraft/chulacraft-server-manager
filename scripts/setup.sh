@@ -25,6 +25,8 @@ cp $CONFIG_DIR/systemd/system/mcsv_manager.socket /usr/lib/systemd/system/
 cp $CONFIG_DIR/systemd/system/mcsv_manager.service /usr/lib/systemd/system/
 cp $CONFIG_DIR/systemd/system/minecraft@.socket /usr/lib/systemd/system/
 cp $CONFIG_DIR/tmpfiles.d/minecraft.conf /usr/lib/tmpfiles.d/
+cp $CONFIG_DIR/bash-completion/completions/mcsvctl /usr/share/bash-completion/completions/
+cp $CONFIG_DIR/bash-completion/completions/mcsv-console /usr/share/bash-completion/completions/
 
 systemd-tmpfiles --create
 

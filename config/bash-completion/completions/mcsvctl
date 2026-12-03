@@ -1,0 +1,100 @@
+# bash completion for mcsvctl
+
+_mcsvctl_get_servers() {
+    local socket_opts=()
+    local i
+    for ((i=1; i < COMP_CWORD; i++)); do
+        if [[ "${COMP_WORDS[i]}" == "-s" || "${COMP_WORDS[i]}" == "--socket" ]]; then
+            if [[ $((i + 1)) -lt ${#COMP_WORDS[@]} ]]; then
+                socket_opts=("-s" "${COMP_WORDS[i+1]}")
+            fi
+        elif [[ "${COMP_WORDS[i]}" == --socket=* ]]; then
+            socket_opts=("${COMP_WORDS[i]}")
+        fi
+    done
+    mcsvctl "${socket_opts[@]}" list 2>/dev/null
+}
+
+_mcsvctl() {
+    local cur prev words cword
+    _init_completion || return
+
+    local commands="start stop restart status send-command list help"
+    local global_opts="-s --socket -j --json -h --help -V --version"
+
+    # Complete file path for socket option
+    if [[ "$prev" == "-s" || "$prev" == "--socket" ]]; then
+        _filedir
+        return 0
+    fi
+
+    # Complete options
+    if [[ "$cur" == -* ]]; then
+        COMPREPLY=( $(compgen -W "$global_opts" -- "$cur") )
+        return 0
+    fi
+
+    # Locate subcommand and its index
+    local cmd=""
+    local cmd_idx=0
+    local i
+    for ((i=1; i < cword; i++)); do
+        local w="${words[i]}"
+        if [[ "$w" == "-s" || "$w" == "--socket" ]]; then
+            ((i++))
+            continue
+        fi
+        if [[ "$w" == -* ]]; then
+            continue
+        fi
+        cmd="$w"
+        cmd_idx=$i
+        break
+    done
+
+    # If no subcommand specified yet, complete subcommands
+    if [[ -z "$cmd" ]]; then
+        COMPREPLY=( $(compgen -W "$commands" -- "$cur") )
+        return 0
+    fi
+
+    # If completing the subcommand token itself
+    if [[ $cword -eq $cmd_idx ]]; then
+        COMPREPLY=( $(compgen -W "$commands" -- "$cur") )
+        return 0
+    fi
+
+    # Calculate positional argument index after the subcommand
+    local pos_arg_idx=0
+    for ((i=cmd_idx+1; i < cword; i++)); do
+        local w="${words[i]}"
+        if [[ "$w" == "-s" || "$w" == "--socket" ]]; then
+            ((i++))
+            continue
+        fi
+        if [[ "$w" == -* ]]; then
+            continue
+        fi
+        ((pos_arg_idx++))
+    done
+
+    case "$cmd" in
+        start|stop|restart|status|send-command)
+            # The first positional argument is the server_id
+            if [[ $pos_arg_idx -eq 0 ]]; then
+                local servers
+                servers=$(_mcsvctl_get_servers)
+                COMPREPLY=( $(compgen -W "$servers" -- "$cur") )
+            fi
+            ;;
+        help)
+            if [[ $pos_arg_idx -eq 0 ]]; then
+                COMPREPLY=( $(compgen -W "$commands" -- "$cur") )
+            fi
+            ;;
+        list)
+            ;;
+    esac
+}
+
+complete -F _mcsvctl mcsvctl

@@ -1,0 +1,67 @@
+# bash completion for mcsv-console
+
+_mcsv_console_get_servers() {
+    local socket_opts=()
+    local i
+    for ((i=1; i < COMP_CWORD; i++)); do
+        if [[ "${COMP_WORDS[i]}" == "-s" || "${COMP_WORDS[i]}" == "--socket" ]]; then
+            if [[ $((i + 1)) -lt ${#COMP_WORDS[@]} ]]; then
+                socket_opts=("-s" "${COMP_WORDS[i+1]}")
+            fi
+        elif [[ "${COMP_WORDS[i]}" == --socket=* ]]; then
+            socket_opts=("${COMP_WORDS[i]}")
+        fi
+    done
+    mcsvctl "${socket_opts[@]}" list 2>/dev/null
+}
+
+_mcsv_console() {
+    local cur prev words cword
+    _init_completion || return
+
+    local opts="-s --socket -S --since --since-current-start -h --help -V --version"
+
+    # Complete file path for socket option
+    if [[ "$prev" == "-s" || "$prev" == "--socket" ]]; then
+        _filedir
+        return 0
+    fi
+
+    # Suggestions for --since values (common keywords parsed by parse_journal_time)
+    if [[ "$prev" == "-S" || "$prev" == "--since" ]]; then
+        COMPREPLY=( $(compgen -W "today yesterday" -- "$cur") )
+        return 0
+    fi
+
+    # Complete options if word starts with a dash
+    if [[ "$cur" == -* ]]; then
+        COMPREPLY=( $(compgen -W "$opts" -- "$cur") )
+        return 0
+    fi
+
+    # Count positional arguments so far
+    local pos_arg_idx=0
+    local i
+    for ((i=1; i < cword; i++)); do
+        local w="${words[i]}"
+        # Skip options that take an argument
+        if [[ "$w" == "-s" || "$w" == "--socket" || "$w" == "-S" || "$w" == "--since" ]]; then
+            ((i++))
+            continue
+        fi
+        # Skip options without arguments
+        if [[ "$w" == -* ]]; then
+            continue
+        fi
+        ((pos_arg_idx++))
+    done
+
+    # First positional argument is the server_id
+    if [[ $pos_arg_idx -eq 0 ]]; then
+        local servers
+        servers=$(_mcsv_console_get_servers)
+        COMPREPLY=( $(compgen -W "$servers" -- "$cur") )
+    fi
+}
+
+complete -F _mcsv_console mcsv-console
